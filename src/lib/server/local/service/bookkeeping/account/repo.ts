@@ -1,27 +1,48 @@
-import type { AccountFields, AccountFieldsCreation } from "#lib/types/account.js";
+import z from "zod";
 
-import type { Repo } from "../../repo";
+import {
+	type AccountFields,
+	type AccountFieldsCreation,
+	AccountFieldsCreationSchema,
+	AccountFieldsSchema,
+} from "#lib/types/account.js";
 
-export class AccountRepo {
-	private repo: Repo;
+import type { BaseRepo } from "../../repo";
 
-	constructor(repo: Repo) {
+interface AccountRepoInterface {
+	getAll(): AccountFields[];
+	create(payload: AccountFieldsCreation): number;
+	delete(accountID: AccountFields["account_id"]): void;
+}
+
+export class AccountRepo implements AccountRepoInterface {
+	private repo: BaseRepo;
+
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 
 	public getAll() {
-		return this.repo.db
+		const accounts = this.repo.db
 			.prepare(
 				`
           SELECT * FROM account
           ORDER BY code ASC
         `
 			)
-			.all() as unknown as AccountFields[];
+			.all();
+
+		const result = z.array(AccountFieldsSchema).safeParse(accounts);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data;
 	}
 
 	public create(payload: AccountFieldsCreation) {
-		const { category_id, code, name, is_debit } = payload;
+		const validator = AccountFieldsCreationSchema.safeParse(payload);
+		if (!validator.success) throw Error("validation error");
+
+		const { category_id, code, name, is_debit } = validator.data;
 		const accountID = this.repo.db
 			.prepare(
 				`
@@ -31,7 +52,11 @@ export class AccountRepo {
         `
 			)
 			.get(category_id, code, name, +is_debit);
-		return accountID?.account_id as number;
+
+		const result = AccountFieldsSchema.pick({ account_id: true }).safeParse(accountID);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data.account_id;
 	}
 
 	public delete(accountID: AccountFields["account_id"]) {

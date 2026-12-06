@@ -3,6 +3,7 @@ export interface AppConfig {
 	lastWorkspaceName?: string | null;
 	lastVisitedPath?: string | null;
 }
+
 export interface Workspace {
 	name: string;
 	folderName: string;

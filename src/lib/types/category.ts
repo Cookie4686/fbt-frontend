@@ -1,4 +1,4 @@
-import type { OptionalNullable } from "#lib/utils.js";
+import z from "zod";
 
 import type { AccountFields } from "./account";
 
@@ -6,25 +6,31 @@ export const categoryTypes = ["asset", "liability", "equity", "revenue", "expens
 
 export type CategoryTypeEnum = (typeof categoryTypes)[number];
 
-export interface CategoryTypeFields {
-	category_type: string;
-	is_deletable: boolean;
+export const CategoryTypeSchema = z.object({
+	category_type: z.string(),
+	is_deletable: z.boolean(),
 
-	account_type: string | null;
-}
-export type CategoryTypeFieldsCreation = OptionalNullable<CategoryTypeFields>;
+	account_type: z.string().nullish(),
+});
+export const CategoryTypeCreationSchema = CategoryTypeSchema;
 
-export interface CategoryFields {
-	category_id: number;
-	parent_id: number | null;
-	category_type: CategoryTypeEnum | null;
+export const CategoryFieldsSchema = z.object({
+	category_id: z.number(),
+	parent_id: z.number().nullish(),
+	category_type: z.enum(categoryTypes).nullish(),
 
-	name: string;
-	description: string | null;
-	code_prefix: string | null;
+	name: z.string(),
+	description: z.string().nullish(),
+	code_prefix: z.string().nullish(),
 
-	sequence: number | null;
-}
-export type CategoryFieldsCreation = OptionalNullable<Omit<CategoryFields, "category_id">>;
+	sequence: z.number().nullish(),
+});
+export const CategoryFieldsCreationSchema = CategoryFieldsSchema.omit({ category_id: true });
+
+export type CategoryTypeFields = z.infer<typeof CategoryTypeSchema>;
+export type CategoryTypeFieldsCreation = z.infer<typeof CategoryTypeCreationSchema>;
+
+export type CategoryFields = z.infer<typeof CategoryFieldsSchema>;
+export type CategoryFieldsCreation = z.infer<typeof CategoryFieldsCreationSchema>;
 
 export type CategoryWithAccount = CategoryFields & { accounts: AccountFields[] };

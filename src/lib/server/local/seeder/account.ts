@@ -2,7 +2,7 @@ import { type AccountFieldsCreation } from "#lib/types/account.js";
 import { type CategoryFieldsCreation } from "#lib/types/category.js";
 import { categoryTypes } from "#lib/types/category.js";
 
-import type { Repo } from "../service/repo";
+import type { BaseRepo } from "../service/repo";
 
 type CategorySeedItem = CategoryFieldsCreation & {
 	accounts?: Omit<AccountFieldsCreation, "category_id">[];
@@ -63,7 +63,7 @@ const INIT_DATA: CategorySeedItem[] = [
 	},
 ];
 
-export function seedAccount(repo: Repo, currentVersion: string) {
+export function seedAccount(repo: BaseRepo, currentVersion: string) {
 	if (currentVersion >= "v0.1.0") return;
 
 	// Seed CategoryTypeEnum

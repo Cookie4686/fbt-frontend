@@ -6,7 +6,7 @@ import { CategoryTypeRepo } from "./bookkeeping/categoryType/repo";
 import { EntryRepo } from "./bookkeeping/entry/repo";
 import { TransactionRepo } from "./bookkeeping/transaction/repo";
 
-export class Repo {
+export class BaseRepo {
 	db: DatabaseSync;
 
 	account: AccountRepo;

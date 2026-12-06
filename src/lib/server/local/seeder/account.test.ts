@@ -1,11 +1,11 @@
 import { expect, test } from "vitest";
 
 import { createDatabase, setupDatabase } from "../database/database";
-import { Repo } from "../service/repo";
+import { BaseRepo } from "../service/repo";
 
 test("should create 5 default categories", () => {
 	const db = createDatabase();
-	const repo = new Repo(db);
+	const repo = new BaseRepo(db);
 	setupDatabase(db, repo);
 
 	const topLevelCategories = repo.category.getAll().filter(({ parent_id }) => parent_id === null);

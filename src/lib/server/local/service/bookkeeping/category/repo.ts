@@ -1,29 +1,48 @@
-import type { CategoryFields, CategoryFieldsCreation } from "#lib/types/category.js";
+import z from "zod";
 
-import type { Repo } from "../../repo";
+import {
+	type CategoryFields,
+	type CategoryFieldsCreation,
+	CategoryFieldsCreationSchema,
+	CategoryFieldsSchema,
+} from "#lib/types/category.js";
 
-export class CategoryRepo {
-	private repo: Repo;
+import type { BaseRepo } from "../../repo";
 
-	constructor(repo: Repo) {
+interface CategoryRepoInterface {
+	getAll(): CategoryFields[];
+	create(payload: CategoryFieldsCreation): number;
+	updateParentID(payload: Pick<CategoryFields, "category_id" | "parent_id">): void;
+	delete(categoryID: CategoryFields["category_id"]): void;
+}
+
+export class CategoryRepo implements CategoryRepoInterface {
+	private repo: BaseRepo;
+
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 
 	public getAll() {
-		// TODO: create fields converter
-		const categoryData: CategoryFields[] = this.repo.db
+		const categories = this.repo.db
 			.prepare(
 				`
           SELECT * FROM category
           ORDER BY code_prefix ASC, sequence ASC
         `
 			)
-			.all() as unknown as CategoryFields[];
+			.all();
 
-		return categoryData;
+		const result = z.array(CategoryFieldsSchema).safeParse(categories);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data;
 	}
 
 	public create(payload: CategoryFieldsCreation) {
+		const validator = CategoryFieldsCreationSchema.safeParse(payload);
+		if (!validator.success) throw Error("validation error");
+
 		const {
 			parent_id = null,
 			category_type = null,
@@ -31,9 +50,9 @@ export class CategoryRepo {
 			description = null,
 			code_prefix = null,
 			sequence = null,
-		} = payload;
+		} = validator.data;
 
-		const response = this.repo.db
+		const categoryID = this.repo.db
 			.prepare(
 				`
           INSERT INTO category (parent_id, category_type, name, description, code_prefix, sequence)
@@ -43,11 +62,14 @@ export class CategoryRepo {
 			)
 			.get(parent_id, category_type, name, description, code_prefix, sequence);
 
-		return response?.category_id as number;
+		const result = CategoryFieldsSchema.pick({ category_id: true }).safeParse(categoryID);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data.category_id;
 	}
 
 	public updateParentID(payload: Pick<CategoryFields, "category_id" | "parent_id">) {
-		const { category_id, parent_id } = payload;
+		const { category_id, parent_id = null } = payload;
 
 		this.repo.db
 			.prepare(

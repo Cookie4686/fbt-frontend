@@ -1,17 +1,22 @@
 import type { AccountFields, AccountFieldsCreation } from "#lib/types/account.js";
 
-import type { Repo } from "../../repo";
+import type { BaseRepo } from "../../repo";
 
-// TODO: validator
+interface AccountServiceInterface {
+	getAll(): AccountFields[];
+	create(payload: AccountFieldsCreation): number;
+	delete(accountID: AccountFields["account_id"]): void;
+}
 
-export class AccountService {
-	repo: Repo;
+export class AccountService implements AccountServiceInterface {
+	repo: BaseRepo;
 
-	constructor(repo: Repo) {
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 
 	public getAll(): AccountFields[] {
+		// TODO: sort, query, pagination
 		return this.repo.account.getAll();
 	}
 

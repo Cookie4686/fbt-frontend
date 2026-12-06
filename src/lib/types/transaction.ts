@@ -1,21 +1,9 @@
-import type { OptionalNullable } from "#lib/utils.js";
+import z from "zod";
 
 export interface TransactionTypeFields {
 	transaction_type: string;
 	is_deletable: boolean;
 }
-
-export interface TransactionFields {
-	transaction_id: number;
-
-	datetime: string;
-	description: string;
-	note: string | null;
-
-	sequence: number | null;
-}
-export type TransactionFieldsCreation = OptionalNullable<Omit<TransactionFields, "transaction_id">>;
-
 export interface TransactionTypeInfoFields {
 	transaction_type: string;
 	transaction_id: number;
@@ -23,13 +11,31 @@ export interface TransactionTypeInfoFields {
 	data: object | null;
 }
 
-export interface EntryFields {
-	transaction_id: number;
-	account_id: number;
+export const TransactionFieldsSchema = z.object({
+	transaction_id: z.number(),
 
-	amount: number;
-	is_debit: boolean;
-}
-export type EntryFieldsCreation = EntryFields;
+	datetime: z.string(),
+	description: z.string(),
+	note: z.string().nullish(),
+
+	sequence: z.number().nullish(),
+});
+export const TransactionFieldsCreationSchema = TransactionFieldsSchema.omit({
+	transaction_id: true,
+});
+
+export const EntryFieldsSchema = z.object({
+	transaction_id: z.number(),
+	account_id: z.number(),
+
+	amount: z.number(),
+	is_debit: z.boolean(),
+});
+
+export type TransactionFields = z.infer<typeof TransactionFieldsSchema>;
+export type TransactionFieldsCreation = z.infer<typeof TransactionFieldsCreationSchema>;
+
+export type EntryFields = z.infer<typeof EntryFieldsSchema>;
+export type EntryFieldsCreation = z.infer<typeof EntryFieldsSchema>;
 
 export type TransactionWithEntry = TransactionFields & { entries: EntryFields[] };

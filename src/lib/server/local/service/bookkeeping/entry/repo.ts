@@ -1,11 +1,11 @@
 import type { EntryFields } from "#lib/types/transaction.js";
 
-import type { Repo } from "../../repo";
+import type { BaseRepo } from "../../repo";
 
 export class EntryRepo {
-	private repo: Repo;
+	private repo: BaseRepo;
 
-	constructor(repo: Repo) {
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 

@@ -1,7 +1,7 @@
 import { type PathLike } from "node:fs";
 import { DatabaseSync, type DatabaseSyncOptions } from "node:sqlite";
 
-import type { Repo } from "../service/repo";
+import type { BaseRepo } from "../service/repo";
 
 import { DBMigrator } from "../migrator/migrator";
 import { seedAccount } from "../seeder/account";
@@ -22,7 +22,7 @@ export function createDatabase(path?: PathLike, sqliteOptions: DatabaseSyncOptio
 
 export function setupDatabase(
 	db: DatabaseSync,
-	repo: Repo,
+	repo: BaseRepo,
 	options: DBSetupOptions = { seed: true }
 ) {
 	const migrator = new DBMigrator(db);

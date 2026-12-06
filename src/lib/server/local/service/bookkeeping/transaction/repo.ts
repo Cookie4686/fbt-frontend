@@ -5,18 +5,32 @@ import type {
 	TransactionWithEntry,
 } from "#lib/types/transaction.js";
 
-import type { Repo } from "../../repo";
+import type { BaseRepo } from "../../repo";
 
 type EntryPayload = Omit<EntryFieldsCreation, "transaction_id">;
+
+interface TransactionRepoInterface {
+	getAll(): TransactionFields[];
+	getAllWithEntry(): TransactionWithEntry[];
+	createTransaction(payload: TransactionFieldsCreation, entries: EntryPayload[]): number;
+	updateTransaction(
+		transactionID: TransactionFields["transaction_id"],
+		payload: TransactionFieldsCreation
+	): void;
+	updateTransactionEntry(
+		transactionID: TransactionFields["transaction_id"],
+		entries: EntryPayload[]
+	): void;
+}
 
 function assertEntryCount(entries: EntryPayload[]) {
 	if (entries.length < 2) throw new Error("A transaction requires at least two entries");
 }
 
-export class TransactionRepo {
-	private repo: Repo;
+export class TransactionRepo implements TransactionRepoInterface {
+	private repo: BaseRepo;
 
-	constructor(repo: Repo) {
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 
@@ -66,10 +80,8 @@ export class TransactionRepo {
 		});
 	}
 
-	public updateTransaction(
-		payload: Pick<TransactionFields, "transaction_id"> & TransactionFieldsCreation
-	) {
-		const { transaction_id, datetime, description, note = null, sequence = null } = payload;
+	public updateTransaction(transactionID: number, payload: TransactionFieldsCreation) {
+		const { datetime, description, note = null, sequence = null } = payload;
 
 		this.repo.db
 			.prepare(
@@ -79,7 +91,7 @@ export class TransactionRepo {
           WHERE transaction_id = ?
         `
 			)
-			.run(datetime, description, note, sequence, transaction_id);
+			.run(datetime, description, note, sequence, transactionID);
 	}
 
 	public updateTransactionEntry(

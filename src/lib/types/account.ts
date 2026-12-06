@@ -1,18 +1,8 @@
-import type { OptionalNullable } from "#lib/utils.js";
+import z from "zod";
 
 export const accountTypes = ["depreciable", "financial-asset"] as const;
 
 export type AccountTypeEnum = (typeof accountTypes)[number];
-
-export interface AccountFields {
-	account_id: number;
-	category_id: number;
-
-	code: string;
-	name: string;
-	is_debit: boolean;
-	description?: string;
-}
 
 export interface AccountTypeInfoFields {
 	account_id: number;
@@ -21,4 +11,17 @@ export interface AccountTypeInfoFields {
 	data: object;
 }
 
-export type AccountFieldsCreation = OptionalNullable<Omit<AccountFields, "account_id">>;
+export const AccountFieldsSchema = z.object({
+	account_id: z.number(),
+	category_id: z.number(),
+
+	code: z.string(),
+	name: z.string(),
+	is_debit: z.coerce.boolean(),
+	description: z.string().nullish(),
+});
+
+export const AccountFieldsCreationSchema = AccountFieldsSchema.omit({ account_id: true });
+
+export type AccountFields = z.infer<typeof AccountFieldsSchema>;
+export type AccountFieldsCreation = z.infer<typeof AccountFieldsCreationSchema>;

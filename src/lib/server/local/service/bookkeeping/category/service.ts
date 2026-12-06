@@ -4,12 +4,19 @@ import {
 	type CategoryWithAccount,
 } from "#lib/types/category.js";
 
-import type { Repo } from "../../repo";
+import type { BaseRepo } from "../../repo";
 
-export class CategoryService {
-	repo: Repo;
+interface CategoryServiceInterface {
+	getAll(): CategoryFields[];
+	getAllWithAccount(): CategoryWithAccount[];
+	create(payload: CategoryFieldsCreation): number;
+	delete(categoryID: CategoryFields["category_id"]): void;
+}
 
-	constructor(repo: Repo) {
+export class CategoryService implements CategoryServiceInterface {
+	repo: BaseRepo;
+
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 

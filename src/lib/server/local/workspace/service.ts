@@ -11,7 +11,7 @@ import path from "node:path";
 import { createDatabase, setupDatabase } from "../database/database";
 import { AccountService } from "../service/bookkeeping/account/service";
 import { CategoryService } from "../service/bookkeeping/category/service";
-import { Repo } from "../service/repo";
+import { BaseRepo } from "../service/repo";
 
 export class WorkspaceService {
 	static dataFilename = "data.sqlite3";
@@ -35,7 +35,7 @@ export class WorkspaceService {
 			workspacePath ? path.join(workspacePath, WorkspaceService.dataFilename) : undefined
 		);
 
-		const repo = new Repo(this.db);
+		const repo = new BaseRepo(this.db);
 		this.account = new AccountService(repo);
 		this.category = new CategoryService(repo);
 

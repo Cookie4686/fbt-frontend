@@ -1,15 +1,41 @@
-import type { CategoryTypeFields, CategoryTypeFieldsCreation } from "#lib/types/category.js";
+import z from "zod";
 
-import { Repo } from "../../repo";
+import {
+	CategoryTypeCreationSchema,
+	type CategoryTypeFields,
+	type CategoryTypeFieldsCreation,
+	CategoryTypeSchema,
+} from "#lib/types/category.js";
 
-export class CategoryTypeRepo {
-	private repo: Repo;
+import { BaseRepo } from "../../repo";
 
-	constructor(repo: Repo) {
+interface CategoryTypeRepoInterface {
+	getAll(): CategoryTypeFields[];
+	create(payload: CategoryTypeFieldsCreation): void;
+}
+
+export class CategoryTypeRepo implements CategoryTypeRepoInterface {
+	private repo: BaseRepo;
+
+	constructor(repo: BaseRepo) {
 		this.repo = repo;
 	}
 
-	public create({ category_type, is_deletable }: CategoryTypeFieldsCreation) {
+	public getAll() {
+		const categoryTypes = this.repo.db.prepare(`SELECT * FROM category_type`).all();
+
+		const result = z.array(CategoryTypeSchema).safeParse(categoryTypes);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data;
+	}
+
+	public create(payload: CategoryTypeFieldsCreation) {
+		const validator = CategoryTypeCreationSchema.safeParse(payload);
+		if (!validator.success) throw Error("validation error");
+
+		const { category_type, is_deletable } = validator.data;
+
 		this.repo.db
 			.prepare(
 				`
@@ -18,11 +44,5 @@ export class CategoryTypeRepo {
       `
 			)
 			.run(category_type, +is_deletable);
-	}
-
-	public getAll() {
-		return this.repo.db
-			.prepare(`SELECT * FROM category_type`)
-			.all() as unknown as CategoryTypeFields[];
 	}
 }
