@@ -82,9 +82,9 @@
 								<span class="truncate font-medium">
 									{currentWorkspace?.name || "Temporary Workspace"}
 								</span>
-								<span class="truncate text-xs"
-									>{currentWorkspace?.folderName || "In-Memory Database"}</span
-								>
+								<span class="truncate text-xs">
+									{currentWorkspace?.folderName || "In-Memory Database"}
+								</span>
 							</div>
 							<ChevronsUpDownIcon class="ms-auto" />
 						</Sidebar.MenuButton>

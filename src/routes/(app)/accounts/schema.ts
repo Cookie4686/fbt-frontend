@@ -2,19 +2,12 @@ import { superValidate } from "sveltekit-superforms";
 import { zod4 } from "sveltekit-superforms/adapters";
 import { z } from "zod";
 
-const accountCreateSchema = z.object({
-	category_id: z.number(),
-	code: z.string().min(3),
-	name: z.string(),
-	is_debit: z.boolean(),
-});
+import { AccountFieldsCreationSchema } from "#lib/types/account.js";
 
-export type AccountCreateSchema = typeof accountCreateSchema;
-export type AccountCreateSchemaType = z.infer<AccountCreateSchema>;
-
-export const accountCreateFormLoad = async () => await superValidate(zod4(accountCreateSchema));
+export const accountCreateFormLoad = async () =>
+	await superValidate(zod4(AccountFieldsCreationSchema));
 export const accountCreateFormAction = async (request: Request) =>
-	await superValidate(request, zod4(accountCreateSchema));
+	await superValidate(request, zod4(AccountFieldsCreationSchema));
 
 const categoryCreateSchema = z.object({
 	name: z.string(),

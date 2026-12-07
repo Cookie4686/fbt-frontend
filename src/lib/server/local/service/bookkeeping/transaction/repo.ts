@@ -7,20 +7,18 @@ import type {
 
 import type { BaseRepo } from "../../repo";
 
-type EntryPayload = Omit<EntryFieldsCreation, "transaction_id">;
+export type EntryPayload = Omit<EntryFieldsCreation, "transaction_id">;
 
 interface TransactionRepoInterface {
 	getAll(): TransactionFields[];
 	getAllWithEntry(): TransactionWithEntry[];
-	createTransaction(payload: TransactionFieldsCreation, entries: EntryPayload[]): number;
-	updateTransaction(
+	create(payload: TransactionFieldsCreation, entries: EntryPayload[]): number;
+	update(
 		transactionID: TransactionFields["transaction_id"],
 		payload: TransactionFieldsCreation
 	): void;
-	updateTransactionEntry(
-		transactionID: TransactionFields["transaction_id"],
-		entries: EntryPayload[]
-	): void;
+	updateEntry(transactionID: TransactionFields["transaction_id"], entries: EntryPayload[]): void;
+	delete(transactionID: TransactionFields["transaction_id"]): void;
 }
 
 function assertEntryCount(entries: EntryPayload[]) {
@@ -39,7 +37,7 @@ export class TransactionRepo implements TransactionRepoInterface {
 			.prepare(
 				`
           SELECT * FROM transactions
-          ORDER BY datetime ASC, sequence ASC
+          ORDER BY datetime DESC, sequence ASC
         `
 			)
 			.all() as unknown as TransactionFields[];
@@ -57,7 +55,7 @@ export class TransactionRepo implements TransactionRepoInterface {
 		}));
 	}
 
-	public createTransaction(payload: TransactionFieldsCreation, entries: EntryPayload[]) {
+	public create(payload: TransactionFieldsCreation, entries: EntryPayload[]) {
 		assertEntryCount(entries);
 
 		const { datetime, description, note = null, sequence = null } = payload;
@@ -80,7 +78,7 @@ export class TransactionRepo implements TransactionRepoInterface {
 		});
 	}
 
-	public updateTransaction(transactionID: number, payload: TransactionFieldsCreation) {
+	public update(transactionID: number, payload: TransactionFieldsCreation) {
 		const { datetime, description, note = null, sequence = null } = payload;
 
 		this.repo.db
@@ -94,10 +92,7 @@ export class TransactionRepo implements TransactionRepoInterface {
 			.run(datetime, description, note, sequence, transactionID);
 	}
 
-	public updateTransactionEntry(
-		transactionID: TransactionFields["transaction_id"],
-		entries: EntryPayload[]
-	) {
+	public updateEntry(transactionID: TransactionFields["transaction_id"], entries: EntryPayload[]) {
 		assertEntryCount(entries);
 
 		this.repo.runInTransaction(() => {
@@ -106,7 +101,7 @@ export class TransactionRepo implements TransactionRepoInterface {
 		});
 	}
 
-	public deleteTransaction(transactionID: TransactionFields["transaction_id"]) {
+	public delete(transactionID: TransactionFields["transaction_id"]) {
 		this.repo.runInTransaction(() => {
 			this.deleteEntries(transactionID);
 			this.repo.db

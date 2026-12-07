@@ -15,7 +15,7 @@ export const AccountFieldsSchema = z.object({
 	account_id: z.number(),
 	category_id: z.number(),
 
-	code: z.string(),
+	code: z.string().min(3),
 	name: z.string(),
 	is_debit: z.coerce.boolean(),
 	description: z.string().nullish(),

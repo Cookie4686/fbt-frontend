@@ -2,12 +2,12 @@
 	import { untrack } from "svelte";
 	import { type Infer, superForm, type SuperValidated } from "sveltekit-superforms";
 
+	import type { AccountFieldsCreation, AccountFieldsCreationSchema } from "#lib/types/account.js";
+
 	import { Button } from "#lib/components/ui/button/index.js";
 	import * as Field from "#lib/components/ui/field/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import * as Select from "#lib/components/ui/select/index.js";
-
-	import type { AccountCreateSchema, AccountCreateSchemaType } from "./schema";
 
 	let {
 		form: createForm,
@@ -16,9 +16,9 @@
 		defaultAccountSide = "debit",
 		onSuccess,
 	}: {
-		form: SuperValidated<Infer<AccountCreateSchema>>;
-		category_id: AccountCreateSchemaType["category_id"];
-		defaultAccountCode?: AccountCreateSchemaType["code"];
+		form: SuperValidated<Infer<typeof AccountFieldsCreationSchema>>;
+		category_id: AccountFieldsCreation["category_id"];
+		defaultAccountCode?: AccountFieldsCreation["code"];
 		defaultAccountSide?: "debit" | "credit";
 		onSuccess?: () => void;
 	} = $props();

@@ -16,11 +16,13 @@
 			<Collapsible.Root class="group/collapsible">
 				{#snippet child({ props })}
 					<Sidebar.MenuItem {...props}>
-						<Sidebar.MenuButton {...props} tooltipContent={item.title}>
-							<item.icon />
-							<a href={resolve(item.href)}>
-								<span>{item.title}</span>
-							</a>
+						<Sidebar.MenuButton {...props} tooltipContent={item.title} class="cursor-pointer">
+							{#snippet child({ props })}
+								<a href={resolve(item.href)} {...props}>
+									<item.icon />
+									<span>{item.title}</span>
+								</a>
+							{/snippet}
 						</Sidebar.MenuButton>
 					</Sidebar.MenuItem>
 				{/snippet}

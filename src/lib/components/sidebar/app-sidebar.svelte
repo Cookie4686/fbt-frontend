@@ -1,20 +1,25 @@
 <script lang="ts" module>
-	import type { LucideIcon } from "@lucide/svelte";
-
-	import SquareTerminalIcon from "@lucide/svelte/icons/square-terminal";
+	import {
+		ArrowRightLeftIcon,
+		HouseIcon,
+		type LucideIcon,
+		SettingsIcon,
+		UserIcon,
+		WalletIcon,
+	} from "@lucide/svelte";
 
 	export interface NavItem {
 		title: string;
 		icon: LucideIcon;
-		href: "" | "accounts";
+		href: "" | "accounts" | "transactions";
 	}
 
 	const navItems: NavItem[] = [
-		{ title: "Home", icon: SquareTerminalIcon, href: "" },
-		{ title: "Accounts", icon: SquareTerminalIcon, href: "accounts" },
-		{ title: "Transaction", icon: SquareTerminalIcon, href: "" },
-		{ title: "Profile", icon: SquareTerminalIcon, href: "" },
-		{ title: "Settings", icon: SquareTerminalIcon, href: "" },
+		{ title: "Home", icon: HouseIcon, href: "" },
+		{ title: "Accounts", icon: WalletIcon, href: "accounts" },
+		{ title: "Transactions", icon: ArrowRightLeftIcon, href: "transactions" },
+		{ title: "Profile", icon: UserIcon, href: "" },
+		{ title: "Settings", icon: SettingsIcon, href: "" },
 	];
 </script>
 

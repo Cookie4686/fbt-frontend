@@ -28,11 +28,9 @@
 >
 	<Dialog.Content>
 		<Dialog.Header>
-			<Dialog.Title
-				>{category ?
-					`Add Sub-Category to ${category.name}`
-				:	"Add Top Level Category"}</Dialog.Title
-			>
+			<Dialog.Title>
+				{category ? `Add Sub-Category to ${category.name}` : "Add Top Level Category"}
+			</Dialog.Title>
 			<Dialog.Description>You can see it as a folder.</Dialog.Description>
 		</Dialog.Header>
 

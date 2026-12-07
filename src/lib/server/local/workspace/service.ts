@@ -11,6 +11,7 @@ import path from "node:path";
 import { createDatabase, setupDatabase } from "../database/database";
 import { AccountService } from "../service/bookkeeping/account/service";
 import { CategoryService } from "../service/bookkeeping/category/service";
+import { TransactionService } from "../service/bookkeeping/transaction/service";
 import { BaseRepo } from "../service/repo";
 
 export class WorkspaceService {
@@ -18,8 +19,9 @@ export class WorkspaceService {
 
 	private db: DatabaseSync;
 
-	public account: AccountService;
-	public category: CategoryService;
+	public readonly account: AccountService;
+	public readonly category: CategoryService;
+	public readonly transaction: TransactionService;
 
 	/**
 	 * Constructs a new `WorkspaceService` instance.
@@ -38,6 +40,7 @@ export class WorkspaceService {
 		const repo = new BaseRepo(this.db);
 		this.account = new AccountService(repo);
 		this.category = new CategoryService(repo);
+		this.transaction = new TransactionService(repo);
 
 		setupDatabase(this.db, repo);
 	}
