@@ -11,15 +11,26 @@
 	import type { PageServerData } from "./$types";
 
 	import TransactionCreateFormDialog from "./transactionCreateFormDialog.svelte";
+	import TransactionUpdateFormDialog from "./transactionUpdateFormDialog.svelte";
 
 	let { data }: { data: PageServerData } = $props();
 
 	let { accounts, transactions } = $derived(data);
 
 	let createTransactionDialogOpen = $state(false);
+	let updateTransactionDialogOpen = $state(false);
+
+	let selectedTransaction = $state<TransactionWithEntry | null>(null);
 
 	let handleCreateTransaction = () => {
 		createTransactionDialogOpen = true;
+		updateTransactionDialogOpen = false;
+	};
+	let handleUpdateTransaction = (transaction: TransactionWithEntry) => {
+		selectedTransaction = transaction;
+
+		createTransactionDialogOpen = false;
+		updateTransactionDialogOpen = true;
 	};
 
 	let groupedTransaction = $derived(
@@ -59,7 +70,13 @@
 						</Collapsible.Trigger>
 						<Collapsible.Content class="flex flex-col items-start gap-2 p-2.5 pt-0 text-sm">
 							{#each transactions as transaction (transaction.transaction_id)}
-								<Card.Root class="w-full" size="sm">
+								<Card.Root
+									class="w-full"
+									size="sm"
+									onclick={() => {
+										handleUpdateTransaction(transaction);
+									}}
+								>
 									<Card.Header>
 										<div class="flex w-full items-start justify-between gap-2">
 											<span>{transaction.description}</span>
@@ -93,4 +110,13 @@
 		form={data.transactionCreateForm}
 		{accounts}
 	/>
+
+	{#if selectedTransaction}
+		<TransactionUpdateFormDialog
+			bind:open={updateTransactionDialogOpen}
+			form={data.transactionUpdateForm}
+			transaction={selectedTransaction}
+			{accounts}
+		/>
+	{/if}
 </div>

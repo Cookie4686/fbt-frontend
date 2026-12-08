@@ -5,7 +5,6 @@
 	import { type Infer, superForm, type SuperValidated } from "sveltekit-superforms";
 
 	import type { AccountFields } from "#lib/types/account.js";
-	import type { EntryFieldsCreation } from "#lib/types/transaction.js";
 
 	import { Button } from "#lib/components/ui/button/index.js";
 	import { Calendar } from "#lib/components/ui/calendar/index.js";
@@ -46,41 +45,50 @@
 		dateStyle: "long",
 	});
 
-	let entriesLength = $state($form.entries.length);
+	form.update(
+		($form) => {
+			$form.datetime = datetime.toDate().toISOString();
+			$form.entries = [
+				{
+					_id: crypto.randomUUID(),
+					account_id: 0,
+					amount: 0,
+					is_debit: true,
+				},
+				{
+					_id: crypto.randomUUID(),
+					account_id: 0,
+					amount: 0,
+					is_debit: true,
+				},
+			];
+			return $form;
+		},
+		{ taint: false }
+	);
 
-	const setEntriesLength = (length: number) => {
-		entriesLength = length;
-
+	const addEntry = () => {
 		form.update(($form) => {
-			if ($form.entries.length < length) {
-				$form.entries = [
-					...$form.entries,
-					...new Array<EntryFieldsCreation>(entriesLength - $form.entries.length).fill({
-						account_id: 0,
-						amount: 0,
-						is_debit: true,
-					}),
-				];
-			} else if ($form.entries.length > length) {
-				$form.entries = $form.entries.slice(0, entriesLength);
-			}
+			$form.entries = [
+				...$form.entries,
+				{
+					_id: crypto.randomUUID(),
+					account_id: 0,
+					amount: 0,
+					is_debit: true,
+				},
+			];
 
 			return $form;
 		});
 	};
 
-	form.update(
-		($form) => {
-			$form.datetime = datetime.toDate().toISOString();
-			$form.entries = new Array<EntryFieldsCreation>(entriesLength).fill({
-				account_id: 0,
-				amount: 0,
-				is_debit: true,
-			});
+	const deleteEntry = (index: number) => {
+		form.update(($form) => {
+			$form.entries = $form.entries.filter((_, i) => i !== index);
 			return $form;
-		},
-		{ taint: false }
-	);
+		});
+	};
 
 	$effect(() => {
 		form.update(
@@ -163,7 +171,7 @@
 
 		<!-- Transaction Entries -->
 		<Field.Group>
-			{#each $form.entries as _, i (i)}
+			{#each $form.entries as { _id }, i (_id)}
 				<div>
 					<Field.Field data-invalid={$errors.entries?.[i].account_id ? "true" : undefined}>
 						<Field.Label>Account</Field.Label>
@@ -225,23 +233,15 @@
 						<Field.Error>{$errors.entries?.[i].is_debit}</Field.Error>
 					</Field.Field>
 
-					<input
-						type="number"
-						bind:value={$form.entries[i].account_id}
-						data-invalid={$errors.entries?.[i]?.account_id}
-						hidden
-					/>
+					<input type="number" bind:value={$form.entries[i].account_id} hidden />
+
+					<Field.Field orientation="horizontal">
+						<Button type="button" onclick={() => deleteEntry(i)}>Delete Entry</Button>
+					</Field.Field>
 				</div>
 			{/each}
 			<Field.Field orientation="horizontal">
-				<Button
-					type="button"
-					onclick={() => {
-						setEntriesLength(entriesLength + 1);
-					}}
-				>
-					Add Entry
-				</Button>
+				<Button type="button" onclick={() => addEntry()}>Add Entry</Button>
 			</Field.Field>
 		</Field.Group>
 

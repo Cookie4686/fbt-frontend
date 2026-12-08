@@ -14,8 +14,9 @@ export const load: PageServerLoad = async ({ depends }) => {
 	const transactions = app.service.transaction.getAllWithEntry();
 
 	const transactionCreateForm = await Schema.transactionCreateFormLoad();
+	const transactionUpdateForm = await Schema.transactionUpdateFormLoad();
 
-	return { accounts, transactions, transactionCreateForm };
+	return { accounts, transactions, transactionCreateForm, transactionUpdateForm };
 };
 
 export const actions: Actions = {
@@ -26,6 +27,15 @@ export const actions: Actions = {
 		const { entries, ...payload } = form.data;
 
 		const id = app.service.transaction.create(payload, entries);
+		return message(form, { id });
+	},
+	updateTransaction: async ({ request }) => {
+		const form = await Schema.transactionUpdateFormAction(request);
+		if (!form.valid) return fail(400, { form });
+
+		const { entries, ...payload } = form.data;
+
+		const id = app.service.transaction.update(payload, entries);
 		return message(form, { id });
 	},
 };

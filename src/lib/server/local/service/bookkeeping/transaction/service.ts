@@ -1,6 +1,7 @@
 import type {
 	TransactionFields,
 	TransactionFieldsCreation,
+	TransactionFieldsUpdate,
 	TransactionWithEntry,
 } from "#lib/types/transaction.js";
 
@@ -11,11 +12,7 @@ interface TransactionServiceInterface {
 	getAll(): TransactionFields[];
 	getAllWithEntry(): TransactionWithEntry[];
 	create(payload: TransactionFieldsCreation, entries: EntryPayload[]): number;
-	update(
-		transactionID: TransactionFields["transaction_id"],
-		payload: TransactionFieldsCreation
-	): void;
-	updateEntry(transactionID: TransactionFields["transaction_id"], entries: EntryPayload[]): void;
+	update(payload: TransactionFieldsUpdate, entries: EntryPayload[]): void;
 	delete(transactionID: TransactionFields["transaction_id"]): void;
 }
 
@@ -38,18 +35,8 @@ export class TransactionService implements TransactionServiceInterface {
 		return this.repo.transaction.create(payload, entries);
 	}
 
-	public update(
-		transactionID: TransactionFields["transaction_id"],
-		payload: TransactionFieldsCreation
-	): void {
-		return this.repo.transaction.update(transactionID, payload);
-	}
-
-	public updateEntry(
-		transactionID: TransactionFields["transaction_id"],
-		entries: EntryPayload[]
-	): void {
-		return this.repo.transaction.updateEntry(transactionID, entries);
+	public update(payload: TransactionFieldsUpdate, entries: EntryPayload[]): void {
+		this.repo.transaction.update(payload, entries);
 	}
 
 	public delete(transactionID: TransactionFields["transaction_id"]): void {

@@ -1,8 +1,12 @@
-import type {
-	EntryFieldsCreation,
-	TransactionFields,
-	TransactionFieldsCreation,
-	TransactionWithEntry,
+import z from "zod";
+
+import {
+	type EntryFieldsCreation,
+	type TransactionFields,
+	type TransactionFieldsCreation,
+	TransactionFieldsSchema,
+	type TransactionFieldsUpdate,
+	type TransactionWithEntry,
 } from "#lib/types/transaction.js";
 
 import type { BaseRepo } from "../../repo";
@@ -13,11 +17,7 @@ interface TransactionRepoInterface {
 	getAll(): TransactionFields[];
 	getAllWithEntry(): TransactionWithEntry[];
 	create(payload: TransactionFieldsCreation, entries: EntryPayload[]): number;
-	update(
-		transactionID: TransactionFields["transaction_id"],
-		payload: TransactionFieldsCreation
-	): void;
-	updateEntry(transactionID: TransactionFields["transaction_id"], entries: EntryPayload[]): void;
+	update(payload: TransactionFieldsUpdate, entries: EntryPayload[]): void;
 	delete(transactionID: TransactionFields["transaction_id"]): void;
 }
 
@@ -33,14 +33,19 @@ export class TransactionRepo implements TransactionRepoInterface {
 	}
 
 	public getAll() {
-		return this.repo.db
+		const transactions = this.repo.db
 			.prepare(
 				`
           SELECT * FROM transactions
           ORDER BY datetime DESC, sequence ASC
         `
 			)
-			.all() as unknown as TransactionFields[];
+			.all();
+
+		const result = z.array(TransactionFieldsSchema).safeParse(transactions);
+		if (!result.success) throw Error("database schema is not synced with code type");
+
+		return result.data;
 	}
 
 	public getAllWithEntry(): TransactionWithEntry[] {
@@ -55,12 +60,12 @@ export class TransactionRepo implements TransactionRepoInterface {
 		}));
 	}
 
-	public create(payload: TransactionFieldsCreation, entries: EntryPayload[]) {
+	public create(payload: TransactionFieldsCreation, entries: EntryPayload[]): number {
 		assertEntryCount(entries);
 
 		const { datetime, description, note = null, sequence = null } = payload;
 
-		return this.repo.runInTransaction(() => {
+		const transactionID = this.repo.runInTransaction(() => {
 			const response = this.repo.db
 				.prepare(
 					`
@@ -72,38 +77,37 @@ export class TransactionRepo implements TransactionRepoInterface {
 				.get(datetime, description, note, sequence);
 			const transactionID = response?.transaction_id as number;
 
-			this.createEntries(transactionID, entries);
+			this.repo.entry.createEntries(transactionID, entries);
 
 			return transactionID;
 		});
+
+		return transactionID;
 	}
 
-	public update(transactionID: number, payload: TransactionFieldsCreation) {
-		const { datetime, description, note = null, sequence = null } = payload;
+	public update(payload: TransactionFieldsUpdate, entries: EntryPayload[]): void {
+		assertEntryCount(entries);
 
-		this.repo.db
-			.prepare(
-				`
+		const { datetime, description, note = null, sequence = null, transaction_id } = payload;
+
+		this.repo.runInTransaction(() => {
+			this.repo.db
+				.prepare(
+					`
           UPDATE transactions
           SET datetime = ?, description = ?, note = ?, sequence = ?
           WHERE transaction_id = ?
         `
-			)
-			.run(datetime, description, note, sequence, transactionID);
-	}
-
-	public updateEntry(transactionID: TransactionFields["transaction_id"], entries: EntryPayload[]) {
-		assertEntryCount(entries);
-
-		this.repo.runInTransaction(() => {
-			this.deleteEntries(transactionID);
-			this.createEntries(transactionID, entries);
+				)
+				.run(datetime, description, note, sequence, transaction_id);
+			this.repo.entry.deleteEntries(transaction_id);
+			this.repo.entry.createEntries(transaction_id, entries);
 		});
 	}
 
 	public delete(transactionID: TransactionFields["transaction_id"]) {
 		this.repo.runInTransaction(() => {
-			this.deleteEntries(transactionID);
+			this.repo.entry.deleteEntries(transactionID);
 			this.repo.db
 				.prepare(
 					`
@@ -121,31 +125,5 @@ export class TransactionRepo implements TransactionRepoInterface {
 				)
 				.run(transactionID);
 		});
-	}
-
-	private createEntries(
-		transactionID: TransactionFields["transaction_id"],
-		entries: EntryPayload[]
-	) {
-		const insert = this.repo.db.prepare(
-			`
-        INSERT INTO entry (transaction_id, account_id, amount, is_debit)
-        VALUES (?, ?, ?, ?)
-      `
-		);
-		for (const { account_id, amount, is_debit } of entries) {
-			insert.run(transactionID, account_id, amount, +is_debit);
-		}
-	}
-
-	private deleteEntries(transactionID: TransactionFields["transaction_id"]) {
-		this.repo.db
-			.prepare(
-				`
-          DELETE FROM entry
-          WHERE transaction_id = ?
-        `
-			)
-			.run(transactionID);
 	}
 }

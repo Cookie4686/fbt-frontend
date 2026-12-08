@@ -23,18 +23,20 @@ export const TransactionFieldsSchema = z.object({
 export const TransactionFieldsCreationSchema = TransactionFieldsSchema.omit({
 	transaction_id: true,
 });
+export const TransactionFieldsUpdateSchema = TransactionFieldsSchema;
 
 export const EntryFieldsSchema = z.object({
 	transaction_id: z.number(),
 	account_id: z.number(),
 
 	amount: z.number().positive(),
-	is_debit: z.boolean(),
+	is_debit: z.coerce.boolean(),
 });
 export const EntryFieldsCreationSchema = EntryFieldsSchema.omit({ transaction_id: true });
 
 export type TransactionFields = z.infer<typeof TransactionFieldsSchema>;
 export type TransactionFieldsCreation = z.infer<typeof TransactionFieldsCreationSchema>;
+export type TransactionFieldsUpdate = z.infer<typeof TransactionFieldsUpdateSchema>;
 
 export type EntryFields = z.infer<typeof EntryFieldsSchema>;
 export type EntryFieldsCreation = z.infer<typeof EntryFieldsCreationSchema>;
