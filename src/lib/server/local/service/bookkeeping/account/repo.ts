@@ -5,6 +5,8 @@ import {
 	type AccountFieldsCreation,
 	AccountFieldsCreationSchema,
 	AccountFieldsSchema,
+	type AccountFieldsUpdate,
+	AccountFieldsUpdateSchema,
 } from "#lib/types/account.js";
 
 import type { BaseRepo } from "../../repo";
@@ -12,6 +14,7 @@ import type { BaseRepo } from "../../repo";
 interface AccountRepoInterface {
 	getAll(): AccountFields[];
 	create(payload: AccountFieldsCreation): number;
+	update(payload: AccountFieldsUpdate): void;
 	delete(accountID: AccountFields["account_id"]): void;
 }
 
@@ -57,6 +60,27 @@ export class AccountRepo implements AccountRepoInterface {
 		if (!result.success) throw Error("database schema is not synced with code type");
 
 		return result.data.account_id;
+	}
+
+	public update(payload: AccountFieldsUpdate): void {
+		const validator = AccountFieldsUpdateSchema.safeParse(payload);
+		if (!validator.success) throw Error("validation error");
+
+		const { account_id, is_debit, name, description = null, code } = validator.data;
+
+		this.repo.db
+			.prepare(
+				`
+          UPDATE account
+          SET
+            name = ?,
+            code = ?,
+            description = ?,
+            is_debit = ?
+          WHERE account_id = ?
+        `
+			)
+			.run(name, code, description, +is_debit, account_id);
 	}
 
 	public delete(accountID: AccountFields["account_id"]) {

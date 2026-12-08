@@ -3,6 +3,7 @@
 	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
 	import { invalidate } from "$app/navigation";
 
+	import type { AccountFields } from "#lib/types/account.js";
 	import type { CategoryWithAccount } from "#lib/types/category.js";
 
 	import { Button } from "#lib/components/ui/button/index.js";
@@ -13,33 +14,38 @@
 	import type { PageServerData } from "./$types";
 
 	import AccountCreateFormDialog from "./accountCreateFormDialog.svelte";
-	import CategoryFormDialog from "./categoryFormDialog.svelte";
+	import AccountUpdateFormDialog from "./accountUpdateFormDialog.svelte";
+	import CategoryCreateFormDialog from "./categoryCreateFormDialog.svelte";
+	import CategoryUpdateFormDialog from "./categoryUpdateFormDialog.svelte";
 
 	let { data }: { data: PageServerData } = $props();
 
 	let { categories } = $derived(data);
 
-	let createCategoryDialogOpen = $state(false);
 	let createAccountDialogOpen = $state(false);
+	let updateAccountDialogOpen = $state(false);
+	let selectedAccount = $state<AccountFields | null>(null);
+
+	let createCategoryDialogOpen = $state(false);
+	let updateCategoryDialogOpen = $state(false);
 	let selectedCategory = $state<CategoryWithAccount | null>(null);
 
-	const handleAddCategoryFormDialog = (category: CategoryWithAccount | null) => {
-		createCategoryDialogOpen = true;
-		selectedCategory = category;
-	};
-
-	let handleAddTopLevelCategory = () => handleAddCategoryFormDialog(null);
-
-	let handleAddSubCategoryAction = (category: PageServerData["categories"][number]) =>
-		handleAddCategoryFormDialog(category);
-
 	const handleAddAccountAction = (category: PageServerData["categories"][number]) => {
-		createAccountDialogOpen = true;
 		selectedCategory = category;
+		createAccountDialogOpen = true;
+		updateAccountDialogOpen = false;
 	};
 
-	let handleDeleteCategoryAction = async (id: CategoryWithAccount["category_id"]) => {
-		const response = await fetch("/api/category", {
+	const handleUpdateAccountAction = (account: AccountFields) => {
+		selectedAccount = account;
+		createAccountDialogOpen = false;
+		updateAccountDialogOpen = true;
+	};
+
+	const handleDeleteAccountAction = async (
+		id: CategoryWithAccount["accounts"][number]["account_id"]
+	) => {
+		const response = await fetch("/api/account", {
 			method: "DELETE",
 			body: JSON.stringify({ id }),
 		});
@@ -47,10 +53,25 @@
 		if (response.ok) await invalidate("data:categories");
 	};
 
-	let handleDeleteAccountAction = async (
-		id: CategoryWithAccount["accounts"][number]["account_id"]
-	) => {
-		const response = await fetch("/api/account", {
+	const handleAddCategoryFormDialog = (category: CategoryWithAccount | null) => {
+		selectedCategory = category;
+		createCategoryDialogOpen = true;
+		updateCategoryDialogOpen = false;
+	};
+
+	let handleAddTopLevelCategory = () => handleAddCategoryFormDialog(null);
+
+	let handleAddSubCategoryAction = (category: PageServerData["categories"][number]) =>
+		handleAddCategoryFormDialog(category);
+
+	const handleEditCategoryAction = (category: CategoryWithAccount) => {
+		selectedCategory = category;
+		createCategoryDialogOpen = false;
+		updateCategoryDialogOpen = true;
+	};
+
+	const handleDeleteCategoryAction = async (id: CategoryWithAccount["category_id"]) => {
+		const response = await fetch("/api/category", {
 			method: "DELETE",
 			body: JSON.stringify({ id }),
 		});
@@ -83,11 +104,27 @@
 		form={data.accountCreateForm}
 	/>
 
-	<CategoryFormDialog
+	{#if selectedAccount}
+		<AccountUpdateFormDialog
+			bind:open={updateAccountDialogOpen}
+			account={selectedAccount}
+			form={data.accountUpdateForm}
+		/>
+	{/if}
+
+	<CategoryCreateFormDialog
 		bind:open={createCategoryDialogOpen}
 		category={selectedCategory}
 		form={data.categoryCreateForm}
 	/>
+
+	{#if selectedCategory}
+		<CategoryUpdateFormDialog
+			bind:open={updateCategoryDialogOpen}
+			category={selectedCategory}
+			form={data.categoryUpdateForm}
+		/>
+	{/if}
 </div>
 
 {#snippet categoryCollapsible(category: CategoryWithAccount)}
@@ -114,6 +151,16 @@
 		</Collapsible.Trigger>
 		<Collapsible.Content class="border-l pl-4">
 			<div class="flex flex-col">
+				{#if category.accounts.length == 0 && categories.find(({ parent_id }) => parent_id === category.category_id) === undefined}
+					<Button
+						variant="ghost"
+						size="sm"
+						class="mt-1 flex w-full justify-between gap-2 text-muted-foreground"
+						onclick={() => handleAddAccountAction(category)}
+					>
+						Create New Account
+					</Button>
+				{/if}
 				{#each category.accounts as account (account.account_id)}
 					{@render accountFile(account)}
 				{/each}
@@ -133,12 +180,14 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
-			<DropdownMenu.Item>Edit Category</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => handleAddAccountAction(category)}>
 				Add Account
 			</DropdownMenu.Item>
 			<DropdownMenu.Item onSelect={() => handleAddSubCategoryAction(category)}>
 				Add Subcategory
+			</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => handleEditCategoryAction(category)}>
+				Edit Category
 			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				variant="destructive"
@@ -151,7 +200,12 @@
 {/snippet}
 
 {#snippet accountFile(account: CategoryWithAccount["accounts"][number])}
-	<Button variant="ghost" size="sm" class="mt-1 flex w-full justify-between gap-2 text-foreground">
+	<Button
+		variant="ghost"
+		size="sm"
+		class="mt-1 flex w-full justify-between gap-2 text-foreground"
+		onclick={() => handleUpdateAccountAction(account)}
+	>
 		<div>
 			<span class={account.is_debit ? "text-green-300" : "text-red-300"}>
 				{account.is_debit ? "DR" : "CR"}
@@ -171,7 +225,9 @@
 			{/snippet}
 		</DropdownMenu.Trigger>
 		<DropdownMenu.Content>
-			<DropdownMenu.Item>Edit Account</DropdownMenu.Item>
+			<DropdownMenu.Item onSelect={() => handleUpdateAccountAction(account)}>
+				Edit Account
+			</DropdownMenu.Item>
 			<DropdownMenu.Item
 				variant="destructive"
 				onSelect={() => handleDeleteAccountAction(account.account_id)}

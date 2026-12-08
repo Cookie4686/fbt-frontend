@@ -5,7 +5,7 @@
 
 	import type { PageServerData } from "./$types";
 
-	import CategoryForm from "./categoryForm.svelte";
+	import CategoryCreateForm from "./categoryCreateForm.svelte";
 
 	let {
 		open = $bindable(),
@@ -14,7 +14,7 @@
 	}: {
 		open: boolean;
 		category: PageServerData["categories"][number] | null;
-		form: ComponentProps<typeof CategoryForm>["form"];
+		form: ComponentProps<typeof CategoryCreateForm>["form"];
 	} = $props();
 
 	let parent_id = $derived(category?.category_id);
@@ -34,7 +34,7 @@
 			<Dialog.Description>You can see it as a folder.</Dialog.Description>
 		</Dialog.Header>
 
-		<CategoryForm
+		<CategoryCreateForm
 			{form}
 			{parent_id}
 			onSuccess={() => {

@@ -26,11 +26,16 @@ export const CategoryFieldsSchema = z.object({
 	sequence: z.number().nullish(),
 });
 export const CategoryFieldsCreationSchema = CategoryFieldsSchema.omit({ category_id: true });
+export const CategoryFieldsUpdateSchema = CategoryFieldsSchema.omit({
+	parent_id: true,
+	sequence: true,
+});
 
 export type CategoryTypeFields = z.infer<typeof CategoryTypeSchema>;
 export type CategoryTypeFieldsCreation = z.infer<typeof CategoryTypeCreationSchema>;
 
 export type CategoryFields = z.infer<typeof CategoryFieldsSchema>;
 export type CategoryFieldsCreation = z.infer<typeof CategoryFieldsCreationSchema>;
+export type CategoryFieldsUpdate = z.infer<typeof CategoryFieldsUpdateSchema>;
 
 export type CategoryWithAccount = CategoryFields & { accounts: AccountFields[] };

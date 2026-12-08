@@ -4,6 +4,7 @@ import {
 	type CategoryFields,
 	type CategoryFieldsCreation,
 	CategoryFieldsCreationSchema,
+	type CategoryFieldsUpdate,
 	CategoryFieldsSchema,
 } from "#lib/types/category.js";
 
@@ -12,6 +13,7 @@ import type { BaseRepo } from "../../repo";
 interface CategoryRepoInterface {
 	getAll(): CategoryFields[];
 	create(payload: CategoryFieldsCreation): number;
+	update(payload: CategoryFieldsUpdate): void;
 	updateParentID(payload: Pick<CategoryFields, "category_id" | "parent_id">): void;
 	delete(categoryID: CategoryFields["category_id"]): void;
 }
@@ -66,6 +68,30 @@ export class CategoryRepo implements CategoryRepoInterface {
 		if (!result.success) throw Error("database schema is not synced with code type");
 
 		return result.data.category_id;
+	}
+
+	public update(payload: CategoryFieldsUpdate): void {
+		const {
+			category_id,
+			name,
+			description = null,
+			category_type = null,
+			code_prefix = null,
+		} = payload;
+
+		this.repo.db
+			.prepare(
+				`
+          UPDATE category
+          SET
+            name = ?,
+            description = ?,
+            category_type = ?,
+            code_prefix = ?
+          WHERE category_id = ?
+        `
+			)
+			.run(name, description, category_type, code_prefix, category_id);
 	}
 
 	public updateParentID(payload: Pick<CategoryFields, "category_id" | "parent_id">) {

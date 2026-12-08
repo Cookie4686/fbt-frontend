@@ -22,6 +22,8 @@ export const AccountFieldsSchema = z.object({
 });
 
 export const AccountFieldsCreationSchema = AccountFieldsSchema.omit({ account_id: true });
+export const AccountFieldsUpdateSchema = AccountFieldsSchema.omit({ category_id: true });
 
 export type AccountFields = z.infer<typeof AccountFieldsSchema>;
 export type AccountFieldsCreation = z.infer<typeof AccountFieldsCreationSchema>;
+export type AccountFieldsUpdate = z.infer<typeof AccountFieldsUpdateSchema>;

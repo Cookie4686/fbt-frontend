@@ -1,6 +1,7 @@
 import {
 	type CategoryFields,
 	type CategoryFieldsCreation,
+	type CategoryFieldsUpdate,
 	type CategoryWithAccount,
 } from "#lib/types/category.js";
 
@@ -10,6 +11,7 @@ interface CategoryServiceInterface {
 	getAll(): CategoryFields[];
 	getAllWithAccount(): CategoryWithAccount[];
 	create(payload: CategoryFieldsCreation): number;
+	update(payload: CategoryFieldsUpdate): void;
 	delete(categoryID: CategoryFields["category_id"]): void;
 }
 
@@ -36,6 +38,10 @@ export class CategoryService implements CategoryServiceInterface {
 
 	public create(payload: CategoryFieldsCreation): number {
 		return this.repo.category.create(payload);
+	}
+
+	public update(payload: CategoryFieldsUpdate): void {
+		return this.repo.category.update(payload);
 	}
 
 	public delete(categoryID: CategoryFields["category_id"]) {
